@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>어휘 채점왕</title>
+<title>어휘왕</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@400;500;600&family=Nanum+Pen+Script&display=swap" rel="stylesheet">
@@ -484,7 +484,7 @@ function homeHtml(){
   function seg(nm,key,vals,fmt){return '<div class="grp"><span class="nm">'+nm+'</span><span class="seg" role="group" aria-label="'+nm+'">'+vals.map(function(v){return '<button data-act="set" data-k="'+key+'" data-v="'+v+'" aria-pressed="'+(S[key]===v)+'">'+fmt(v)+'</button>'}).join("")+'</span></div>'}
   return '<div class="who"><span><b>'+esc(USER.name)+'</b> · '+esc(USER.cls)+'반 '+esc(USER.no)+'번</span><button data-act="relogin">바꾸기</button></div>'+
     '<section class="hero"><p class="kicker">국어 어휘 맞히기</p>'+
-    '<h1>채점왕<svg viewBox="0 0 200 120" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M30 60 C 20 22, 110 6, 160 22 C 205 38, 196 92, 130 108 C 70 120, 8 100, 24 52 C 34 26, 80 14, 120 14"/></svg></h1>'+
+    '<h1>어휘왕<svg viewBox="0 0 200 120" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M30 60 C 20 22, 110 6, 160 22 C 205 38, 196 92, 130 108 C 70 120, 8 100, 24 52 C 34 26, 80 14, 120 14"/></svg></h1>'+
     '<p class="lede">틀리기 쉬운 말, 혼동하기 쉬운 말, 한자성어, 속담. 문제를 풀 때마다 빨간 펜으로 채점해 드려요. 틀린 문제는 오답노트에 저절로 모여요.</p><span class="note">100점에 도전!</span></section>'+
     '<div class="setup">'+seg("문제 수","n",[10,20],function(v){return v+"문제"})+seg("제한 시간","sec",[0,20,10],function(v){return v?v+"초":"없음"})+'</div>'+
     '<div class="subjects">'+cards+nbCard+rkCard+'</div>'+
@@ -493,7 +493,7 @@ function homeHtml(){
 function loginHtml(){
   var u=USER||{cls:"",no:"",name:""};
   return '<section class="hero"><p class="kicker">국어 어휘 맞히기</p>'+
-    '<h1>채점왕<svg viewBox="0 0 200 120" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M30 60 C 20 22, 110 6, 160 22 C 205 38, 196 92, 130 108 C 70 120, 8 100, 24 52 C 34 26, 80 14, 120 14"/></svg></h1>'+
+    '<h1>어휘왕<svg viewBox="0 0 200 120" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M30 60 C 20 22, 110 6, 160 22 C 205 38, 196 92, 130 108 C 70 120, 8 100, 24 52 C 34 26, 80 14, 120 14"/></svg></h1>'+
     '<p class="lede">시작하기 전에 반, 번호, 이름을 알려 주세요.</p></section>'+
     '<form class="login" data-form="login" autocomplete="off">'+
     '<div class="lrow"><label>반<input name="cls" type="number" inputmode="numeric" min="1" max="99" required value="'+esc(u.cls)+'"></label>'+
