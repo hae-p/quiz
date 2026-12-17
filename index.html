@@ -634,7 +634,7 @@ function sbFail(r){
 }
 /* 랭킹 화면 상태: idle | loading | ok | setup(표 없음) | err */
 var RK={state:"idle",rows:null,at:0,busy:false,err:""};
-var RKT=null,RKMS=8000,RKFULL=1000;
+var RKSTAMP="",RKT=null,RKMS=8000,RKFULL=1000;
 function rkFetchAll(){
   var off=0,out=[],page=RKFULL;
   function step(){
@@ -649,6 +649,17 @@ function rkFetchAll(){
     });
   }
   return step();
+}
+function rkMaxStamp(rows){
+  var m="";(rows||[]).forEach(function(r){var t=String(r.last_at||"");if(t>m)m=t});
+  return m;
+}
+function rkStampFetch(){
+  var url=SB.url+"/rest/v1/rankings?select=last_at&order=last_at.desc&limit=1";
+  return fetch(url,{headers:sbHeaders(),cache:"no-store"}).then(function(r){
+    if(!r.ok)return sbFail(r);
+    return r.json();
+  }).then(function(rows){return (rows&&rows[0]&&rows[0].last_at)||""});
 }
 function rkRecords(area){
   var rows=RK.rows||[],map={},list=[];
@@ -673,7 +684,7 @@ function rkLoad(force){
   RK.busy=true;
   if(!RK.rows){RK.state="loading";rkPaint()}
   rkFetchAll().then(function(rows){
-    RK.rows=rows||[];RK.state="ok";RK.at=Date.now();RK.err="";
+    RK.rows=rows||[];RK.state="ok";RK.at=Date.now();RK.err="";RKSTAMP=rkMaxStamp(RK.rows);
   },function(err){
     RK.err=String((err&&err.message)||err||"error");
     if(!RK.rows)RK.state=(err&&(err.code==="PGRST205"||err.status===404))?"setup":((err&&(err.status===401||err.status===403||err.code==="42501"))?"perm":"err");
@@ -696,13 +707,19 @@ function rkPaint(){
   var t=$("#rktime");if(t)t.textContent=rkAgo();
   var d=$("#rkdot");if(d)d.className="dot"+((RK.state==="ok"&&!RK.err)?"":" off");
 }
+function rkTick(){
+  if(S.screen!=="rank"){rkPollStop();return}
+  if(document.hidden)return;
+  if(RK.busy)return;
+  if(!RK.rows||RK.state!=="ok"){rkLoad(true);return}
+  rkStampFetch().then(function(v){
+    if(v!==RKSTAMP)rkLoad(true);
+    else{RK.at=Date.now();RK.err="";rkPaint()}
+  },function(){rkLoad(true)});
+}
 function rkPollStart(){
   rkPollStop();
-  RKT=setInterval(function(){
-    if(S.screen!=="rank"){rkPollStop();return}
-    if(document.hidden)return;
-    rkLoad(true);
-  },RKMS);
+  RKT=setInterval(rkTick,RKMS);
 }
 function rkPollStop(){if(RKT){clearInterval(RKT);RKT=null}}
 function rkRowHtml(r,idx,area,maxScore,me){
