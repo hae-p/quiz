@@ -501,6 +501,7 @@ function loginHtml(){
     '<label class="lname">이름<input name="name" type="text" maxlength="10" required value="'+esc(u.name)+'" placeholder="홍길동"></label>'+
     '<p class="lerr" id="lerr" role="alert"></p>'+
     '<button class="next" type="submit">시작하기</button>'+
+    '<button class="ghostb lrank" type="button" data-act="rank">🏆 실시간 랭킹 보기</button>'+
         '<p class="lnote">반·번호·이름은 결과 화면과 점수 기록에 쓰여요. 같은 반·번호·이름으로 들어오면 기록이 이어져요.</p></form>';
 }
 function quizHtml(){
@@ -771,7 +772,7 @@ function rankHtml(){
   var opts=Object.keys(nums).map(Number).sort(function(a,b){return a-b}).map(function(n){
     return '<option value="'+n+'"'+((numSel&&Number(cls)===n)?' selected':'')+'>'+n+'반</option>';
   }).join("");
-  return '<div class="bar"><button class="quit" data-act="home">← 처음으로</button><span class="prog">실시간 랭킹</span><button class="quit" data-act="rkrefresh">↻ 새로고침</button></div>'+
+  return '<div class="bar"><button class="quit" data-act="rkback">← '+(USER?"처음으로":"돌아가기")+'</button><span class="prog">실시간 랭킹</span><button class="quit" data-act="rkrefresh">↻ 새로고침</button></div>'+
     '<section class="nbwrap"><h2 class="nbh">🏆 실시간 랭킹</h2>'+
     '<p class="rkauto"><span class="dot'+((RK.state==="ok"&&!RK.err)?"":" off")+'" id="rkdot" aria-hidden="true"></span><span>실시간 자동 갱신 중</span><span class="sep">·</span><span id="rktime">'+esc(rkAgo())+'</span></p>'+
     '<p class="flabel">영역</p><div class="pills" role="group" aria-label="영역">'+areaBtns+'</div>'+
@@ -848,6 +849,7 @@ document.addEventListener("click",function(e){
   else if(act==="rkarea"){S.rkArea=t.getAttribute("data-v")||"all";render()}
   else if(act==="rkcls"){S.rkCls=t.getAttribute("data-v")||"all";render()}
   else if(act==="rkrefresh"){rkLoad(true)}
+  else if(act==="rkback"){S=Object.assign({},DEF,{n:S.n,sec:S.sec,lv:S.lv,screen:USER?"home":"login"});render();window.scrollTo(0,0)}
   else if(act==="rksubmit"){postScore(S.pending)}
   else if(act==="relogin"){S=Object.assign({},DEF,{n:S.n,sec:S.sec,screen:"login"});render()}
 });
