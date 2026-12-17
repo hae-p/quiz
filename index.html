@@ -674,7 +674,7 @@ function rkLoad(force){
     RK.rows=rows||[];RK.state="ok";RK.at=Date.now();RK.err="";
   },function(err){
     RK.err=String((err&&err.message)||err||"error");
-    if(!RK.rows)RK.state=(err&&(err.code==="PGRST205"||err.status===404))?"setup":"err";
+    if(!RK.rows)RK.state=(err&&(err.code==="PGRST205"||err.status===404))?"setup":((err&&(err.status===401||err.status===403||err.code==="42501"))?"perm":"err");
   }).then(function(){RK.busy=false;rkPaint()});
 }
 function rkAgo(){
@@ -715,6 +715,7 @@ function rkBodyHtml(){
   var area=S.rkArea||"all",maxScore=(area==="all")?400:100,cls=S.rkCls||"all";
   if(RK.state==="idle"||RK.state==="loading")return '<p class="perfect">랭킹을 불러오는 중…</p>';
   if(RK.state==="setup")return '<div class="rkempty"><b>랭킹 저장소가 아직 준비되지 않았어요</b><p>선생님이 Supabase에 점수 표를 만들면 여기에 순위가 나타나요. 표를 만든 뒤 <b>새로고침</b>을 눌러 주세요.</p><div class="rkacts"><button class="minib" data-act="rkrefresh">새로고침</button></div></div>';
+  if(RK.state==="perm")return '<div class="rkempty"><b>랭킹을 볼 권한이 아직 없어요</b><p>선생님이 Supabase에서 표 권한(grant)을 설정하면 순위가 보여요.</p><div class="rkacts"><button class="minib" data-act="rkrefresh">새로고침</button></div></div>';
   if(RK.state==="err")return '<div class="rkempty"><b>랭킹을 불러오지 못했어요</b><p>인터넷 연결을 확인한 뒤 새로고침을 눌러 주세요.</p><div class="rkacts"><button class="minib" data-act="rkrefresh">새로고침</button></div></div>';
   var all=rkRecords(area),list=all;
   if(cls==="mine")list=USER?all.filter(function(r){return r.cls===Number(USER.cls)}):all;
@@ -734,7 +735,7 @@ function rkBodyHtml(){
   if(mine){
     if(myIdx>=0)html+='<p class="myrk">내 순위 <b>'+(myIdx+1)+'위</b><span class="sub">'+(list.length+'명 중 · '+list[myIdx].best+((area==="all")?"/"+maxScore+"점":"점"))+'</span></p>';
     else if(inAll)html+='<div class="rkacts"><button class="minib" data-act="rkcls" data-v="mine">우리 반 순위에서 내 기록 보기</button></div>';
-    else html+='<p class="myrk">아직 이 영역 기록이 없어요<span class="sub">퀴즈를 풀면 순위에 올라요</span></p>';
+    else if(list.length)html+='<p class="myrk">아직 이 영역 기록이 없어요<span class="sub">퀴즈를 풀면 순위에 올라요</span></p>';
   }
   return html;
 }
@@ -764,13 +765,14 @@ function rkText(){
   if(S.rk==="saving")return "점수를 실시간 랭킹에 등록하는 중…";
   if(S.rk==="new")return "실시간 랭킹에 등록되었어요!";
   if(S.rk==="none")return "이번 점수는 랭킹에 올리지 않았어요.";
+  if(S.rk==="perm")return "랭킹에 등록하지 못했어요. 선생님이 저장소 권한을 마쳐야 해요.";
   if(S.rk==="err")return "랭킹에 등록하지 못했어요. 잠시 뒤 다시 시도해 주세요.";
   return "";
 }
 function rkMsgHtml(){
   if(S.retry||S.note)return "";
-  var h='<p class="nbsum'+(S.rk==="err"?" bad":(S.rk==="new"?" ok":""))+'" id="rkmsg" aria-live="polite">'+esc(rkText())+'</p>';
-  if(S.rk==="err"&&S.pending)h+='<div class="rkacts"><button class="ghostb" data-act="rksubmit">랭킹에 다시 올리기</button></div>';
+  var h='<p class="nbsum'+((S.rk==="err"||S.rk==="perm")?" bad":(S.rk==="new"?" ok":""))+'" id="rkmsg" aria-live="polite">'+esc(rkText())+'</p>';
+  if((S.rk==="err"||S.rk==="perm")&&S.pending)h+='<div class="rkacts"><button class="ghostb" data-act="rksubmit">랭킹에 다시 올리기</button></div>';
   return h;
 }
 function setRk(v){S.rk=v;if(S.screen==="result")render();else{var el=$("#rkmsg");if(el)el.textContent=rkText()}}
@@ -792,7 +794,7 @@ function postScore(p){
       if(!r.ok)return sbFail(r);
       S.pending=null;RK.at=0;
       setRk("new");
-    }).catch(function(){clear();setRk("err")});
+    }).catch(function(e){clear();setRk((e&&(e.status===401||e.status===403||e.code==="42501"))?"perm":"err")});
   }catch(e){clear();setRk("err")}
 }
 function saveRank(cat,score,n){
