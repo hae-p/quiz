@@ -639,7 +639,7 @@ var RKSTAMP="",RKT=null,RKMS=8000,RKFULL=1000;
 function rkFetchAll(){
   var off=0,out=[],page=RKFULL;
   function step(){
-    var url=SB.url+"/rest/v1/rankings?select=cat,cls,no,name,best_score,attempts,last_at&limit="+page+"&offset="+off;
+    var url=SB.url+"/rest/v1/scores?select=cat,cls,no,name,score,created_at&limit="+page+"&offset="+off;
     return fetch(url,{headers:sbHeaders(),cache:"no-store"}).then(function(r){
       if(!r.ok)return sbFail(r);
       return r.json();
@@ -652,26 +652,26 @@ function rkFetchAll(){
   return step();
 }
 function rkMaxStamp(rows){
-  var m="";(rows||[]).forEach(function(r){var t=String(r.last_at||"");if(t>m)m=t});
+  var m="";(rows||[]).forEach(function(r){var t=String(r.created_at||"");if(t>m)m=t});
   return m;
 }
 function rkStampFetch(){
-  var url=SB.url+"/rest/v1/rankings?select=last_at&order=last_at.desc&limit=1";
+  var url=SB.url+"/rest/v1/scores?select=created_at&order=created_at.desc&limit=1";
   return fetch(url,{headers:sbHeaders(),cache:"no-store"}).then(function(r){
     if(!r.ok)return sbFail(r);
     return r.json();
-  }).then(function(rows){return (rows&&rows[0]&&rows[0].last_at)||""});
+  }).then(function(rows){return (rows&&rows[0]&&rows[0].created_at)||""});
 }
 function rkRecords(area){
+  /* scores 한 줄 = 한 번의 풀이: 같은 학생·영역의 점수를 모두 합산해 누적 점수로 집계 */
   var rows=RK.rows||[],map={},list=[];
   rows.forEach(function(r){
     if(area&&area!=="all"&&r.cat!==area)return;
     var k=String(r.cls)+"|"+String(r.no)+"|"+String(r.name),e=map[k];
-    if(!e){e=map[k]={cls:Number(r.cls),no:Number(r.no),name:String(r.name||""),best:0,attempts:0,last:0,areas:0};list.push(e)}
-    e.best+=Number(r.best_score)||0;
-    e.attempts+=Number(r.attempts)||0;
-    e.areas++;
-    var t=Date.parse(r.last_at)||0;if(t>e.last)e.last=t;
+    if(!e){e=map[k]={cls:Number(r.cls),no:Number(r.no),name:String(r.name||""),best:0,attempts:0,last:0};list.push(e)}
+    e.best+=Number(r.score)||0;
+    e.attempts+=1;
+    var t=Date.parse(r.created_at)||0;if(t>e.last)e.last=t;
   });
   list.sort(function(a,b){return b.best-a.best||a.attempts-b.attempts||a.last-b.last||a.cls-b.cls||a.no-b.no});
   return list;
@@ -723,16 +723,16 @@ function rkPollStart(){
   RKT=setInterval(rkTick,RKMS);
 }
 function rkPollStop(){if(RKT){clearInterval(RKT);RKT=null}}
-function rkRowHtml(r,idx,area,maxScore,me){
+function rkRowHtml(r,idx,me){
   var medal=(idx<3)?["🥇","🥈","🥉"][idx]:String(idx+1);
   return '<li class="rk'+(me?" me":"")+'">'+
     '<span class="rkn'+(idx<3?" m"+(idx+1):"")+'">'+medal+'</span>'+
     '<span class="nm">'+esc(r.name)+'<small>'+esc(String(r.cls))+'반 '+esc(String(r.no))+'번</small></span>'+
-    '<span class="sc">'+r.best+'<small>'+((area==="all")?"/"+maxScore:"점")+'</small></span>'+
+    '<span class="sc">'+r.best+'<small>점</small></span>'+
     '<span class="nq">'+(r.attempts?r.attempts+"회":"-")+'</span></li>';
 }
 function rkBodyHtml(){
-  var area=S.rkArea||"all",maxScore=(area==="all")?400:100,cls=S.rkCls||"all";
+  var area=S.rkArea||"all",cls=S.rkCls||"all";
   if(RK.state==="idle"||RK.state==="loading")return '<p class="perfect">랭킹을 불러오는 중…</p>';
   if(RK.state==="setup")return '<div class="rkempty"><b>랭킹 저장소가 아직 준비되지 않았어요</b><p>선생님이 Supabase에 점수 표를 만들면 여기에 순위가 나타나요. 표를 만든 뒤 <b>새로고침</b>을 눌러 주세요.</p><div class="rkacts"><button class="minib" data-act="rkrefresh">새로고침</button></div></div>';
   if(RK.state==="perm")return '<div class="rkempty"><b>랭킹을 볼 권한이 아직 없어요</b><p>선생님이 Supabase에서 표 권한(grant)을 설정하면 순위가 보여요.</p><div class="rkacts"><button class="minib" data-act="rkrefresh">새로고침</button></div></div>';
@@ -748,13 +748,13 @@ function rkBodyHtml(){
   if(!list.length){
     html='<p class="perfect">'+((cls==="all")?"이 영역에는 아직 기록이 없어요. 첫 번째 주인공이 되어 보세요!":"이 반에는 아직 기록이 없어요.")+'</p>';
   }else{
-    html='<p class="rklegend" aria-hidden="true"><span>순위</span><span>이름</span><span>'+(area==="all"?"합계 점수":"최고 점수")+'</span><span>도전</span></p>'+
-      '<ol class="rklist">'+shown.map(function(r,idx){return rkRowHtml(r,idx,area,maxScore,idx===myIdx)}).join("")+'</ol>';
-    if(myIdx>=shown.length)html+='<p class="rksep">⋯</p><ol class="rklist">'+rkRowHtml(list[myIdx],myIdx,area,maxScore,true)+'</ol>';
+    html='<p class="rklegend" aria-hidden="true"><span>순위</span><span>이름</span><span>'+"누적 점수"+'</span><span>도전</span></p>'+
+      '<ol class="rklist">'+shown.map(function(r,idx){return rkRowHtml(r,idx,idx===myIdx)}).join("")+'</ol>';
+    if(myIdx>=shown.length)html+='<p class="rksep">⋯</p><ol class="rklist">'+rkRowHtml(list[myIdx],myIdx,true)+'</ol>';
     else if(list.length>shown.length)html+='<p class="rknote">상위 '+shown.length+'명까지만 보여요.</p>';
   }
   if(mine){
-    if(myIdx>=0)html+='<p class="myrk">내 순위 <b>'+(myIdx+1)+'위</b><span class="sub">'+(list.length+'명 중 · '+list[myIdx].best+((area==="all")?"/"+maxScore+"점":"점"))+'</span></p>';
+    if(myIdx>=0)html+='<p class="myrk">내 순위 <b>'+(myIdx+1)+'위</b><span class="sub">'+(list.length+'명 중 · '+list[myIdx].best+'점')+'</span></p>';
     else if(inAll)html+='<div class="rkacts"><button class="minib" data-act="rkcls" data-v="mine">우리 반 순위에서 내 기록 보기</button></div>';
     else if(list.length)html+='<p class="myrk">아직 이 영역 기록이 없어요<span class="sub">퀴즈를 풀면 순위에 올라요</span></p>';
   }
@@ -779,7 +779,7 @@ function rankHtml(){
     '<p class="flabel">반</p><div class="pills" role="group" aria-label="반">'+clsBtns+
       '<select class="clssel" data-sel="rkcls" aria-label="반 골라 보기"><option value=""'+(numSel?"":" selected")+'>다른 반</option>'+opts+'</select></div>'+
     '<div id="rkbody">'+rkBodyHtml()+'</div>'+
-    '<p class="rknote">'+((area==="all")?"네 영역 최고 점수를 모두 더한 종합 순위예요. ":"")+'같은 점수면 도전 횟수가 적은 사람이 위로 와요.</p>'+
+    '<p class="rknote">'+((area==="all")?"네 영역 점수를 모두 더한 누적 순위예요. ":"")+'같은 점수면 도전 횟수가 적은 사람이 위로 와요.</p>'+
     '</section>';
 }
 function rkText(){
