@@ -400,7 +400,7 @@ function startTimer(){
 function start(cat,qs,retry,note){
   var q=qs||buildQs(cat,S.n);
   if(!q.length)return;
-  S=Object.assign({},DEF,{screen:"quiz",n:S.n,sec:S.sec,lv:S.lv,nbCat:S.nbCat,cat:cat,qs:q,retry:!!retry,note:!!note});
+  S=Object.assign({},DEF,{screen:"quiz",n:S.n,sec:S.sec,lv:S.lv,nbCat:S.nbCat,cat:cat,qs:q,res:[],retry:!!retry,note:!!note});
   S.tmax=qsec(q[0]);S.left=S.tmax;
   render();
 }
@@ -427,7 +427,7 @@ function next(){
 function finish(){
   stopTimer();
   var c=S.res.filter(function(r){return r.ok}).length;
-  S.score=Math.round(c/S.qs.length*100);
+  S.score=c*5; /* 1문제당 5점 */
   S.newBest=(S.retry||S.note)?false:saveBest(S.cat+"-"+S.lv,S.score);
   S.screen="result";S.rk=(S.retry||S.note)?"":"saving";render();window.scrollTo(0,0);
   if(!S.retry&&!S.note)saveRank(S.cat,S.score,S.qs.length);
@@ -533,7 +533,7 @@ function quizHtml(){
     '<h2 class="prompt">'+q.prompt+'</h2>'+(q.sub?'<p class="sub">'+esc(q.sub)+'</p>':"")+body+fb+'</main>';
 }
 function resultHtml(){
-  var c=S.res.filter(function(r){return r.ok}).length,gr=grade(S.score),wrong=[];
+  var c=S.res.filter(function(r){return r.ok}).length,gr=grade(Math.round(c/S.qs.length*100)),wrong=[];
   S.qs.forEach(function(q,i){if(!S.res[i].ok)wrong.push([q,S.res[i]])});
   var rev=wrong.length?'<section class="rev"><h3>틀린 문제 ('+wrong.length+')</h3>'+wrong.map(function(w){
     var q=w[0],r=w[1];
