@@ -126,6 +126,7 @@ h1,h2,h3,p{text-wrap:balance}
 
 <style>
 .setup{align-items:flex-start}
+.setup .fx{font-family:var(--serif);font-weight:700;font-size:17px;color:var(--ink)}
 .lvds{flex-basis:100%;margin:0;font-size:14px;color:var(--muted)}
 .lvds b{color:var(--ink);font-family:var(--serif);font-size:16px}
 .subject.nbcard{border-style:dashed}
@@ -378,7 +379,7 @@ function nbRecord(id,ok,retry){
 }
 
 /* ===== 상태 ===== */
-var DEF={screen:"home",n:10,sec:20,lv:2,rkArea:"all",rkCls:"all",cat:"",qs:[],i:0,res:[],phase:"ask",picked:-1,typedVal:"",left:0,tmax:0,combo:0,maxc:0,retry:false,note:false,score:0,newBest:false,added:0,grad:0,nbCat:"all",clearAsk:false};
+var DEF={screen:"home",n:20,sec:20,lv:2,rkArea:"all",rkCls:"all",cat:"",qs:[],i:0,res:[],phase:"ask",picked:-1,typedVal:"",left:0,tmax:0,combo:0,maxc:0,retry:false,note:false,score:0,newBest:false,added:0,grad:0,nbCat:"all",clearAsk:false};
 var S=Object.assign({},DEF),T=null;
 var KEY="chaejeom-best-v2";
 function bests(){try{return JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){return{}}}
@@ -398,9 +399,9 @@ function startTimer(){
   },100);
 }
 function start(cat,qs,retry,note){
-  var q=qs||buildQs(cat,S.n);
+  var q=qs||buildQs(cat,20);
   if(!q.length)return;
-  S=Object.assign({},DEF,{screen:"quiz",n:S.n,sec:S.sec,lv:S.lv,nbCat:S.nbCat,cat:cat,qs:q,res:[],retry:!!retry,note:!!note});
+  S=Object.assign({},DEF,{screen:"quiz",n:20,sec:20,lv:S.lv,nbCat:S.nbCat,cat:cat,qs:q,res:[],retry:!!retry,note:!!note});
   S.tmax=qsec(q[0]);S.left=S.tmax;
   render();
 }
@@ -481,12 +482,11 @@ function homeHtml(){
   var rkCard='<button class="subject rkcard wide" data-act="rank"><span class="glyph" aria-hidden="true">🏆</span>'+
     '<span><span class="nm">실시간 랭킹</span><br><span class="ds">영역별·반별 순위를 바로 확인 · 8초마다 저절로 새로고침</span></span>'+
     '<span class="bs">친구들 순위 <b>보기</b></span></button>';
-  function seg(nm,key,vals,fmt){return '<div class="grp"><span class="nm">'+nm+'</span><span class="seg" role="group" aria-label="'+nm+'">'+vals.map(function(v){return '<button data-act="set" data-k="'+key+'" data-v="'+v+'" aria-pressed="'+(S[key]===v)+'">'+fmt(v)+'</button>'}).join("")+'</span></div>'}
   return '<div class="who"><span><b>'+esc(USER.name)+'</b> · '+esc(USER.cls)+'반 '+esc(USER.no)+'번</span><button data-act="relogin">바꾸기</button></div>'+
     '<section class="hero"><p class="kicker">국어 어휘 맞히기</p>'+
     '<h1>어휘왕<svg viewBox="0 0 200 120" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M30 60 C 20 22, 110 6, 160 22 C 205 38, 196 92, 130 108 C 70 120, 8 100, 24 52 C 34 26, 80 14, 120 14"/></svg></h1>'+
     '<p class="lede">틀리기 쉬운 말, 혼동하기 쉬운 말, 한자성어, 속담. 문제를 풀 때마다 빨간 펜으로 채점해 드려요. 틀린 문제는 오답노트에 저절로 모여요.</p><span class="note">100점에 도전!</span></section>'+
-    '<div class="setup">'+seg("문제 수","n",[10,20],function(v){return v+"문제"})+seg("제한 시간","sec",[0,20,10],function(v){return v?v+"초":"없음"})+'</div>'+
+    '<div class="setup"><div class="grp"><span class="nm">문제 수</span><b class="fx">20문제</b></div><div class="grp"><span class="nm">제한 시간</span><b class="fx">20초</b></div><p class="lvds"><b>20문제 · 20초 제한</b>으로 고정되어 있어요.</p></div>'+
     '<div class="subjects">'+cards+nbCard+rkCard+'</div>'+
     '<p class="foot">문제 출처: 「어휘 고수 핵심 문제 중고등」 · 키보드 1~4번으로 답을 고를 수 있어요.</p>';
 }
@@ -831,27 +831,26 @@ document.addEventListener("click",function(e){
   var t=e.target.closest("[data-act]");if(!t)return;
   var act=t.getAttribute("data-act");
   if(act==="go")start(t.getAttribute("data-cat"));
-  else if(act==="set"){S[t.getAttribute("data-k")]=Number(t.getAttribute("data-v"));render()}
   else if(act==="pick")answer(Number(t.getAttribute("data-i")));
   else if(act==="submit")submitTyped();
   else if(act==="next")next();
-  else if(act==="home"){S=Object.assign({},DEF,{n:S.n,sec:S.sec,lv:S.lv,screen:USER?"home":"login"});render()}
+  else if(act==="home"){S=Object.assign({},DEF,{n:20,sec:20,lv:S.lv,screen:USER?"home":"login"});render()}
   else if(act==="again"){if(S.note)startNote();else start(S.cat)}
   else if(act==="retry")retryWrong();
-  else if(act==="notebook"){S=Object.assign({},DEF,{n:S.n,sec:S.sec,lv:S.lv,screen:"note"});render();window.scrollTo(0,0)}
+  else if(act==="notebook"){S=Object.assign({},DEF,{n:20,sec:20,lv:S.lv,screen:"note"});render();window.scrollTo(0,0)}
   else if(act==="nbcat"){S.nbCat=t.getAttribute("data-v");S.clearAsk=false;render()}
   else if(act==="nbstart")startNote();
   else if(act==="nbdel"){delete NB[t.getAttribute("data-id")];nbSave();render()}
   else if(act==="nbclear1"){S.clearAsk=true;render()}
   else if(act==="nbclear0"){S.clearAsk=false;render()}
   else if(act==="nbclear2"){NB={};nbSave();S.clearAsk=false;render()}
-  else if(act==="rank"){S=Object.assign({},DEF,{n:S.n,sec:S.sec,lv:S.lv,screen:"rank",rkArea:S.rkArea||"all",rkCls:S.rkCls||"all"});render();window.scrollTo(0,0)}
+  else if(act==="rank"){S=Object.assign({},DEF,{n:20,sec:20,lv:S.lv,screen:"rank",rkArea:S.rkArea||"all",rkCls:S.rkCls||"all"});render();window.scrollTo(0,0)}
   else if(act==="rkarea"){S.rkArea=t.getAttribute("data-v")||"all";render()}
   else if(act==="rkcls"){S.rkCls=t.getAttribute("data-v")||"all";render()}
   else if(act==="rkrefresh"){rkLoad(true)}
-  else if(act==="rkback"){S=Object.assign({},DEF,{n:S.n,sec:S.sec,lv:S.lv,screen:USER?"home":"login"});render();window.scrollTo(0,0)}
+  else if(act==="rkback"){S=Object.assign({},DEF,{n:20,sec:20,lv:S.lv,screen:USER?"home":"login"});render();window.scrollTo(0,0)}
   else if(act==="rksubmit"){postScore(S.pending)}
-  else if(act==="relogin"){S=Object.assign({},DEF,{n:S.n,sec:S.sec,screen:"login"});render()}
+  else if(act==="relogin"){S=Object.assign({},DEF,{n:20,sec:20,screen:"login"});render()}
 });
 document.addEventListener("submit",function(e){
   var f=e.target.closest("[data-form=login]");if(!f)return;
@@ -862,7 +861,7 @@ document.addEventListener("submit",function(e){
   if(!/^\d{1,2}$/.test(no)||+no<1){err.textContent="번호는 1~99 사이의 숫자로 적어 주세요.";return}
   if(!name){err.textContent="이름을 적어 주세요.";return}
   USER={cls:String(+cls),no:String(+no),name:name};userSave();
-  S=Object.assign({},DEF,{n:S.n,sec:S.sec});render();window.scrollTo(0,0);
+  S=Object.assign({},DEF,{n:20,sec:20});render();window.scrollTo(0,0);
 });
 document.addEventListener("change",function(e){
   var s=e.target.closest("[data-sel=rkcls]");if(!s)return;
@@ -886,6 +885,7 @@ document.addEventListener("keydown",function(e){
 function boot(d){
   var s=d&&d.S?d.S:d;
   if(s&&s.screen)S=Object.assign({},DEF,s);
+  S.n=20;S.sec=20;
   nbLoad();userLoad();
   if(!USER)S.screen="login";
   else if(S.screen==="login")S.screen="home";
